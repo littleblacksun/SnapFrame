@@ -5,7 +5,8 @@
 
 ## 快速上手
 
-1. 双击 `SnapFrame.exe`。
+1. 双击 `启动 SnapFrame.vbs`（无黑框；如果系统禁用了 VBS 脚本，就双击 `启动 SnapFrame.cmd`）。
+   也可以直接双击 `SnapFrame.exe`，只是可能先被 SmartScreen 拦一下，见下面「启动时的两种拦截」。
 2. 屏幕变暗，按住鼠标左键拖出一个矩形，松手 —— 这块就是以后的截屏区域。
 3. 红框出现。想微调就拖四条边 / 四个角，或拖白色按钮条整体移动；确认好了点「固定」。
 4. 每点一次「截屏」，红框内部就存一张图。
@@ -63,26 +64,43 @@ SnapFrame.exe --out D:\pics              改变截图根目录
 
 ```
 SnapFrame\
-  SnapFrame.exe      ← 交付程序（单文件，无需 Python）
-  snapframe.py       ← 源码
-  icon.ico           ← exe 图标（由 icon.png 生成）
-  icon.png           ← 图标原图
-  build.bat          ← 一键重新打包
-  vendor\            ← PyInstaller 及依赖（重建时才需要）
-  tools\             ← 自检 / 端到端测试 / 依赖下载脚本
-  screenshots\       ← 运行时自动生成
-  SnapFrame_runtime\ ← 运行时自动生成，exe 的解压缓存（内容退出后自动清空，可删）
+  SnapFrame.exe           ← 交付程序（单文件，无需 Python）
+  启动 SnapFrame.vbs      ← 启动器（推荐，无黑框，且绕开 SmartScreen）
+  启动 SnapFrame.cmd      ← 启动器（VBS 被禁用时的备选，会闪一下黑框）
+  snapframe.py            ← 源码
+  icon.ico                ← exe 图标（由 icon.png 生成）
+  icon.png                ← 图标原图
+  build.bat               ← 一键重新打包
+  vendor\                 ← PyInstaller 及依赖（重建时才需要）
+  tools\                  ← 自检 / 端到端测试 / 依赖下载脚本
+  screenshots\            ← 运行时自动生成
+  SnapFrame_runtime\      ← 运行时自动生成，exe 的解压缓存（内容退出后自动清空，可删）
 ```
 
-## 启动时报错怎么办
+## 启动时的两种拦截
 
-| 弹窗内容 | 原因 | 处理 |
-| --- | --- | --- |
-| `Could not create temporary directory!` | 老版本把自身解压到 `%TEMP%`，而这个目录被系统/安全软件/受限账户拦住 | 已修复：本版改为解压到 **exe 同级的 `SnapFrame_runtime`**，不再碰 `%TEMP%` |
-| `LOADER: failed to create runtime-tmpdir path ... CreateDirectory: 拒绝访问` | exe 所在目录不可写（放进 `Program Files`、只读盘、被杀软锁住的目录等） | 把 `SnapFrame.exe` 复制到桌面 / 文档等可写目录再双击 |
-| `Failed to execute script 'snapframe'` | 极少数情况下的运行时异常 | 看 exe 同级 `screenshots\snapframe.log` 末尾的堆栈 |
+### 1）Windows 已保护你的电脑（SmartScreen 阻止了无法识别的应用启动）
 
-> `SnapFrame_runtime` 是单文件 exe 运行时的解压缓存，程序退出后里面的 `_MEI*` 目录会自动删除，留下的空文件夹可以直接删掉，下次启动会重新创建。
+原因是这个 exe **没有数字签名**，SmartScreen 查不到它的"声誉"，双击 `.exe` 时会拦一下 —— 不是病毒提示。
+
+| 办法 | 说明 |
+| --- | --- |
+| **用附带的启动器（推荐）** | 双击 `启动 SnapFrame.vbs`（无黑框）或 `启动 SnapFrame.cmd`。它们通过脚本宿主启动程序，不走资源管理器那条 SmartScreen 检查，实测不再弹窗 |
+| 每次点「更多信息 → 仍要运行」 | 能用，但每次启动都会问一遍 |
+| 关掉「检查应用和文件」 | 系统级开关，会降低整机防护，自行权衡：<br>`reg add "HKCU\Software\Microsoft\Windows\CurrentVersion\AppHost" /v EnableWebContentEvaluation /t REG_DWORD /d 0 /f`<br>恢复：同一条命令把 `/d 0` 改成 `/d 1` |
+| 代码签名（根治） | 给 exe 签 OV/EV 代码签名证书，签名后不再被拦。需要花钱 + 实名，个人工具一般不划算 |
+
+### 2）Could not create temporary directory! / LOADER: failed to create runtime-tmpdir path
+
+单文件 exe 每次启动都要先把自身解压出来，默认解压到 `%TEMP%`。那个目录不可写（受限账户、安全软件、只读位置）时就会弹这两个之一。
+
+| 弹窗 | 处理 |
+| --- | --- |
+| `Could not create temporary directory!` | 本版已改为解压到 `SnapFrame_runtime`，不再碰 `%TEMP%`；从程序所在目录启动即可（双击 exe 或用两个启动器） |
+| `LOADER: failed to create runtime-tmpdir path ... 拒绝访问` | 说明 exe 所在目录不可写（在 `Program Files`、只读盘、被杀软锁住的目录里）。把整个文件夹复制到桌面 / 文档再运行 |
+
+> `SnapFrame_runtime` 是解压缓存，程序退出后里面的 `_MEI*` 会自动删除，留下的空文件夹可直接删掉，下次启动会重建。
+> 注意：解压目录是"相对程序目录"的，所以请**从程序所在目录**启动（双击 exe 或启动器都满足）；用别的程序以别的工作目录去调用它，会报上面第 2 类错。
 
 ## 改参数 / 重新打包
 
@@ -118,3 +136,5 @@ python -c "from PIL import Image; Image.open('icon.png').convert('RGBA').save('i
 - exe 版本：单文件启动正常、`--rect --shots 3` 连拍 3 张 400×300 全部落盘、目录结构与命名符合预期、正常退出。
 - DPI：进程声明为 per-monitor 感知，Tk 坐标与屏幕物理像素 1:1；分层（点击穿透）窗口在截图中可见。
 - 启动环境（复现并解决"启动报错"）：本机在 `TEMP` 正常、`TEMP` 指向不存在目录、工作目录不是 exe 所在目录这三种情况下各启动一次，修复前前两者均弹 `Could not create temporary directory!`，改用 `--runtime-tmpdir SnapFrame_runtime` 后三种全部正常出图、退出后解压缓存自动清空；`%LOCALAPPDATA%` 下创建缓存目录会被系统拒绝（`CreateDirectory: 拒绝访问`），所以不能把解压目录放到用户目录。
+- SmartScreen：本机 exe 无"来自网络"标记（无 MOTW），走资源管理器双击 `.exe` 被 SmartScreen 拦下且程序未启动；改为双击附带的 `启动 SnapFrame.vbs` / `启动 SnapFrame.cmd` 后（`explorer.exe` 调用，等同双击），两者都能正常拉起程序（运行日志生成、进程在跑、无拦截弹窗）。
+  `.vbs` 启动时工作目录为 `System32`，所以启动器里显式把工作目录切到程序目录，保证 `SnapFrame_runtime` 落在可写位置。

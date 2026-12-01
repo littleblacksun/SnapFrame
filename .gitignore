@@ -17,6 +17,8 @@ SnapFrame_runtime/
 _test_out/
 _test_shot/
 _check_out/
+_diag/
+_diag_*.png
 icon_preview.png
 
 # Python

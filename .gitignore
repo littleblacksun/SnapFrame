@@ -10,6 +10,8 @@ vendor/
 # 运行时输出
 screenshots/
 *.log
+# 单文件 exe 的解压缓存目录（运行后自动生成，内容会自动清理）
+SnapFrame_runtime/
 
 # 测试产物
 _test_out/

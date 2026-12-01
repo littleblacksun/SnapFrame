@@ -14,6 +14,7 @@ echo [2/3] 打包 SnapFrame.exe ...
 set "PYTHONPATH=%~dp0vendor"
 python -m PyInstaller --noconfirm --clean --onefile --noconsole --name SnapFrame ^
   --icon "%~dp0icon.ico" ^
+  --runtime-tmpdir SnapFrame_runtime ^
   --distpath "%~dp0dist" --workpath "%~dp0..\build\pyinstaller" --specpath "%~dp0..\build" ^
   "%~dp0snapframe.py"
 if errorlevel 1 goto :err

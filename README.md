@@ -71,7 +71,18 @@ SnapFrame\
   vendor\            ← PyInstaller 及依赖（重建时才需要）
   tools\             ← 自检 / 端到端测试 / 依赖下载脚本
   screenshots\       ← 运行时自动生成
+  SnapFrame_runtime\ ← 运行时自动生成，exe 的解压缓存（内容退出后自动清空，可删）
 ```
+
+## 启动时报错怎么办
+
+| 弹窗内容 | 原因 | 处理 |
+| --- | --- | --- |
+| `Could not create temporary directory!` | 老版本把自身解压到 `%TEMP%`，而这个目录被系统/安全软件/受限账户拦住 | 已修复：本版改为解压到 **exe 同级的 `SnapFrame_runtime`**，不再碰 `%TEMP%` |
+| `LOADER: failed to create runtime-tmpdir path ... CreateDirectory: 拒绝访问` | exe 所在目录不可写（放进 `Program Files`、只读盘、被杀软锁住的目录等） | 把 `SnapFrame.exe` 复制到桌面 / 文档等可写目录再双击 |
+| `Failed to execute script 'snapframe'` | 极少数情况下的运行时异常 | 看 exe 同级 `screenshots\snapframe.log` 末尾的堆栈 |
+
+> `SnapFrame_runtime` 是单文件 exe 运行时的解压缓存，程序退出后里面的 `_MEI*` 目录会自动删除，留下的空文件夹可以直接删掉，下次启动会重新创建。
 
 ## 改参数 / 重新打包
 
@@ -106,3 +117,4 @@ python -c "from PIL import Image; Image.open('icon.png').convert('RGBA').save('i
 - 端到端 15 项检查全部通过：红框四边与角柄显示正确、白色按钮条出现、截图尺寸 500×400 与拖拽区域一致、截图内容与下层窗口像素完全一致、截图不含红框像素、点「固定」后角柄消失、红框内部点击穿透到下层窗口、点「×」进程正常退出。
 - exe 版本：单文件启动正常、`--rect --shots 3` 连拍 3 张 400×300 全部落盘、目录结构与命名符合预期、正常退出。
 - DPI：进程声明为 per-monitor 感知，Tk 坐标与屏幕物理像素 1:1；分层（点击穿透）窗口在截图中可见。
+- 启动环境（复现并解决"启动报错"）：本机在 `TEMP` 正常、`TEMP` 指向不存在目录、工作目录不是 exe 所在目录这三种情况下各启动一次，修复前前两者均弹 `Could not create temporary directory!`，改用 `--runtime-tmpdir SnapFrame_runtime` 后三种全部正常出图、退出后解压缓存自动清空；`%LOCALAPPDATA%` 下创建缓存目录会被系统拒绝（`CreateDirectory: 拒绝访问`），所以不能把解压目录放到用户目录。
